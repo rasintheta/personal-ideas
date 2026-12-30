@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>实验快绘 · 两列数据作图</title>
+<style>
+:root{--ink:#132f35;--muted:#536e73;--sea:#006c62;--line:#d9e4e3;--wash:#eef4f3;--paper:#fff;--orange:#bb5829;--sans:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;--mono:ui-monospace,Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{color:var(--ink);background:#f3f6f5;margin:0;font:14px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+.wrap{width:min(1200px,94%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+header .wrap,.row,.brand,.bar,.tabs,footer,.formats,.actions{display:flex;align-items:center}
+header .wrap{height:70px;justify-content:space-between}
+.brand{gap:11px}
+h1,h2,p{margin:0}
+h1{font-size:20px;letter-spacing:.8px}
+.brand small,.local,footer,.muted{color:var(--muted);font-size:12px}
+.brand small{border-left:1px solid var(--line);padding-left:14px;margin-left:3px}
+.local,.pill{display:inline-flex;align-items:center;gap:7px}
+.local i{width:7px;height:7px;background:#159178;border-radius:50%}
+main{display:grid;grid-template-columns:335px minmax(0,1fr);gap:20px;margin-top:24px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:17px;min-width:0;box-shadow:0 2px 4px #183c3503}
+.form{padding:21px;display:flex;flex-direction:column;gap:14px}
+.row,.bar,footer,.formats{justify-content:space-between;gap:10px}
+.bar{padding:18px 22px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+h2{font-size:16px;letter-spacing:.1px}
+button,input,textarea,select{font:inherit;color:inherit;border:1px solid #cedcdb;border-radius:8px;background:white;min-width:0}
+button{cursor:pointer;padding:8px 13px;line-height:1.55;font-size:13px;font-weight:550;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:background .13s}
+button:disabled{opacity:.45;cursor:default}
+button:hover:not(:disabled){background:#eaf3f1;border-color:#96bcb4}
+button.primary{background:var(--sea);color:#fff;border-color:var(--sea)}
+button.primary:hover:not(:disabled){background:#00534c}
+button.text{border:0;color:var(--sea);font-size:12px;font-weight:500;padding:3px 6px}
+button:focus-visible,textarea:focus,input:focus,select:focus{outline:2px solid #55b9ac;outline-offset:1px}
+label,.label{font-size:13px;font-weight:560;display:block;min-width:0}
+input[type=text]{display:block;width:100%;font-size:14px;font-weight:400;margin-top:6px;padding:8px 10px}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tabs{gap:5px;padding:4px;border-radius:10px;background:var(--wash);margin-top:9px}
+.tabs button{flex:1;white-space:nowrap;background:transparent;border:1px solid transparent;color:var(--muted);padding:5px 2px;font-size:13px}
+.tabs button.active{background:#fff;box-shadow:0 1px 3px #1b3c3418;color:var(--sea);border-color:#d4e3df}
+textarea{resize:vertical;display:block;width:100%;height:194px;font:14px/22px var(--mono);padding:8px 12px;white-space:pre;tab-size:11;background:#f9fbfb;margin:5px 0 5px}
+textarea[aria-invalid="true"]{border-color:var(--orange)}
+input[type=checkbox]{accent-color:var(--sea);margin:0 6px 0 0;width:16px;height:16px}
+.check{display:flex;align-items:center;cursor:pointer;font-weight:450}
+.formats{padding-top:14px;border-top:1px solid var(--line)}
+.actions{gap:8px}
+.pill{font-size:12px;color:#8e481e;background:#fff2e3;border-radius:6px;padding:4px 10px;white-space:nowrap}
+.pill.user{background:#e6f6f2;color:#056257}
+.plotarea{display:flex;flex-direction:column;overflow:hidden}
+#output{flex:1;display:flex;flex-direction:column;justify-content:space-between}
+#plot{display:flex;align-items:center;justify-content:center;padding:0 14px;flex:1;min-height:280px}
+#plot svg{width:100%;display:block;height:auto}
+#plot p{color:#88421d;font-size:14px;padding:30px;text-align:center;line-height:1.9;white-space:pre-line}
+.stats{margin:2px 22px 0;display:grid;grid-template-columns:.74fr 1.1fr 1.1fr 1fr;border-top:1px solid var(--line);padding:16px 0}
+.stat{padding:0 12px 0 20px;min-width:0}
+.stat:first-child{padding-left:0}
+.stat+.stat{border-left:1px solid var(--line)}
+.stat dt{color:var(--muted);font-size:12px}
+.stat dd{font:600 clamp(15px,1.7vw,21px)/1.35 var(--mono);margin:5px 0 0;letter-spacing:-.5px;overflow-wrap:anywhere}
+#slope{color:var(--sea)}
+.note{margin:0 22px 17px;background:#eff6f4;border-radius:9px;padding:11px 14px;color:#235a54;font-size:13px;min-height:42px}
+footer{padding:14px 2px 26px;flex-wrap:wrap}
+#flash{font-weight:500;color:var(--sea)}
+dialog{border:1px solid var(--line);border-radius:16px;padding:24px;max-width:355px;width:90%;color:var(--ink)}
+dialog::backdrop{background:#0c302e55}
+dialog p{margin:12px 0 21px}
+dialog .actions{justify-content:flex-end}
+@media(max-width:920px){main{grid-template-columns:291px minmax(0,1fr);gap:12px}.wrap{width:96%}.form{padding:15px}.bar{padding:15px}.stats{grid-template-columns:1fr 1fr;gap:12px}.stat{padding-left:13px}.stat:nth-child(odd){padding-left:0;border-left:0}.actions button{padding:8px}.note{margin:0 12px 14px}.stats{margin:0 12px}.stat dd{font-size:17px}#plot{padding:0 5px}}
+@media(max-width:740px){.wrap{width:94%}.brand small{display:none}header .wrap{height:58px}main{grid-template-columns:1fr;margin-top:12px}.form{gap:11px}textarea{height:128px;font-size:16px}input[type=text]{font-size:16px}.bar{padding:12px;gap:6px}.bar h2{font-size:14px}.actions{gap:6px}.actions button{font-size:12px}.pill{padding:3px 6px}.bar .row{gap:6px}.local{font-size:11px}.stats{padding:11px 0}.note{font-size:12px}#plot{min-height:225px}.stat dt{font-size:12px}.stat dd{margin-top:1px}.brand svg{width:30px}h1{font-size:18px}footer{font-size:11px}}
+@media(max-width:390px){.actions svg{display:none}.bar{padding:10px 9px}.actions button{padding:7px 5px}.local{letter-spacing:-.5px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#006c62"/><path d="M7 10v16h20" stroke="#99d5c9" stroke-width="1.4" stroke-linecap="round"/><path d="m10 21 14-12" stroke="white" stroke-width="1.9" stroke-linecap="round"/><circle cx="13" cy="13" r="1.9" fill="#ffc491"/><circle cx="22" cy="17" r="1.9" fill="#ffc491"/></svg><h1>实验快绘</h1><small>两列数据作图</small></div>
+  <div class="local"><i></i>离线使用 · 数据仅在本机处理</div>
+</div></header>
+<div class="wrap"><main>
+<section class="panel form">
+  <div><div class="row"><h2>数据与坐标</h2><span class="muted">载入模拟示例</span></div>
+  <div class="tabs" aria-label="模拟示例"><button data-ex="0">PN 结</button><button data-ex="1">驻波</button><button data-ex="2">ADC 标定</button></div></div>
+  <label>图名<input id="title" type="text" maxlength="38" autocomplete="off"></label>
+  <div class="twocol"><label>横轴 X<input id="xlab" type="text" maxlength="22" autocomplete="off"></label><label>纵轴 Y<input id="ylab" type="text" maxlength="22" autocomplete="off"></label></div>
+  <div><div class="row"><label for="data">原始数据 · 每行 X 和 Y</label><button id="clear" class="text">清空数据</button></div>
+  <textarea id="data" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴两列数字，不含表头&#10;例如&#10;1.0    2.1&#10;2.0    4.2"></textarea>
+  <p class="muted">可从 Excel 粘贴，支持空格、制表符或逗号分隔。最多 2,000 行。</p></div>
+  <div class="formats"><label class="check"><input id="lg" type="checkbox">双对数 lg</label><label class="check"><input id="fit" type="checkbox" checked>线性拟合</label></div>
+</section>
+<section class="panel plotarea">
+  <div class="bar"><div class="row"><h2>图表预览</h2><span class="pill" id="badge">模拟数据</span></div>
+  <div class="actions"><button id="copy">复制结果</button><button class="primary" id="save"><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>导出 PNG</button></div></div>
+  <div id="output">
+    <div id="plot"></div>
+    <dl class="stats"><div class="stat"><dt>数据点</dt><dd id="n">—</dd></div><div class="stat"><dt>斜率 k</dt><dd id="slope">—</dd></div><div class="stat"><dt>截距 b</dt><dd id="intercept">—</dd></div><div class="stat"><dt>决定系数 R²</dt><dd id="rsq">—</dd></div></dl>
+    <p class="note" aria-live="polite" id="hint"></p>
+  </div>
+</section>
+</main>
+<footer><span>请用自己的测量值替换示例。关闭页面前请另存原始数据，页面不保存记录。</span><span id="flash" role="status"></span></footer>
+</div>
+<dialog id="confirm"><h2 id="confirmTitle">替换当前数据？</h2><p>你已修改内容。继续会覆盖当前输入，请先留存需要的数据。</p><div class="actions"><button id="cancel">返回</button><button class="primary" id="once">继续</button></div></dialog>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const ex=[
+ ['PN 结正向压降随温度的变化','T / K','U / V',false,[[293.15,.5862],[303.15,.5651],[313.15,.5428],[323.15,.5242],[333.15,.5016],[343.15,.4799],[353.15,.4583],[363.15,.4401]]],
+ ['弦上驻波的波长与张力','T / N','λ / m',true,[[.50,.183],[.75,.227],[1.00,.259],[1.25,.292],[1.50,.319],[1.75,.343],[2.00,.365],[2.25,.391]]],
+ ['ADC 输入电压与输出码值','输入电压 / V','输出码值',false,[[.10,127],[.45,563],[.90,1119],[1.30,1617],[1.75,2173],[2.10,2611],[2.70,3350],[3.15,3909]]]
+];
+let dirty=false, pending=null, state=null, timer;
+const examples=[...document.querySelectorAll('[data-ex]')];
+const raw=rows=>rows.map(p=>p.join('\t')).join('\n');
+function load(i){
+ const [name,x,y,lg,points]=ex[i];el('title').value=name;el('xlab').value=x;el('ylab').value=y;el('lg').checked=lg;el('fit').checked=true;el('data').value=raw(points);dirty=false;
+ examples.forEach((b,j)=>{b.classList.toggle('active',i===j);b.setAttribute('aria-pressed',String(i===j))});update();
+}
+function replaceData(action){
+ if(dirty&&el('data').value.trim()){pending=action;el('confirm').showModal()}else action()
+}
+el('cancel').onclick=()=>el('confirm').close();
+el('once').onclick=()=>{el('confirm').close();pending()};
+examples.forEach((b,i)=>b.onclick=()=>replaceData(()=>load(i)));
+el('clear').onclick=()=>replaceData(()=>{el('data').value='';dirty=false;update();el('data').focus()});
+function parse(){
+ const xy=[],lines=el('data').value.split(/\r\n?|\n/);const num=/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[Ee][+-]?\d+)?$/;
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i].trim().replace(/−/g,'-');if(!line)continue;
+  const cols=(/[,，;；\t]/.test(line)?line.split(/[,，;；\t]/):line.split(/\s+/)).map(s=>s.trim());
+  if(cols.length!==2||!cols.every(v=>num.test(v)&&Number.isFinite(Number(v))))throw Error('第 '+(i+1)+' 行需要两列数字，请检查表头、空列或单位。');
+  const pair=cols.map(Number);
+  if(pair.some(v=>Math.abs(v)>1e60||(v!==0&&Math.abs(v)<1e-60)))throw Error('第 '+(i+1)+' 行数值超出绘图范围，请调整单位。');
+  if(el('lg').checked&&pair.some(v=>v<=0))throw Error('第 '+(i+1)+' 行有零或负数，无法取对数。请核对数据或关闭双对数。');
+  xy.push(pair);if(xy.length>2000)throw Error('超过 2,000 个数据点，请分批绘图。');
+ }
+ if(xy.length<2)throw Error('至少需要两行数据。每行先填 X，再填 Y。');
+ return xy
+}
+const avg=a=>a.reduce((s,v)=>s+v/a.length,0);
+const fmt=(x,n=6)=>x==null?'—':Number(x.toPrecision(n)).toString();
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const label=(s,lg)=>lg?'lg('+s+')':s;
+function analyze(p){
+ const lg=el('lg').checked,fit=el('fit').checked,demo=ex.some(v=>JSON.stringify(p)===JSON.stringify(v[4]));
+ const points=lg?p.map(q=>q.map(v=>Math.log10(v))):p;
+ const x=points.map(q=>q[0]),y=points.map(q=>q[1]),mx=avg(x),my=avg(y);
+ let xx=0,yy=0,xy=0;for(const [a,b] of points){xx+=(a-mx)**2;yy+=(b-my)**2;xy+=(a-mx)*(b-my)}
+ let k=null,b=null,r=null,eq='',msg='';
+ if(fit&&Math.min(...x)!==Math.max(...x)&&xx>0){
+   const same=Math.max(...y)===Math.min(...y);
+   k=same?0:xy/xx;b=same?y[0]:my-k*mx;r=same||yy===0?null:Math.min(1,Math.max(0,(xy/Math.sqrt(xx)/Math.sqrt(yy))**2));
+   eq='y = '+fmt(k)+'x '+(b<0?'−':'+')+' '+fmt(Math.abs(b))+'     R² = '+(r==null?'未定义':r.toFixed(5));
+   if(same)msg='纵坐标为常数，R² 未定义。';
+   else if(x.length===2)msg='两点只确定一条直线，无法据此评价拟合质量。';
+   else if(lg)msg='对两列数据分别取以 10 为底的对数后拟合。若原数据符合幂律，斜率就是幂指数。';
+   else msg='直线按最小二乘法拟合。斜率表示横坐标每增加 1 个单位，纵坐标拟合值变化 '+fmt(k)+' 个单位。';
+ }else msg=fit?'横坐标都相同，无法拟合斜率。':'当前仅显示散点。勾选线性拟合即可计算斜率和截距。';
+ return {p,points,x,y,lg,demo,k,b,r,eq,msg,title:el('title').value.trim()||'实验数据',xl:label(el('xlab').value.trim()||'X',lg),yl:label(el('ylab').value.trim()||'Y',lg)}
+}
+function ticks(vals,count){
+ let a=Math.min(...vals),b=Math.max(...vals);
+ if(a===b){let d=Math.abs(a)*.12||1;a-=d;b+=d}
+ const t=(b-a)/count,p=10**Math.floor(Math.log10(t)),s=[1,2,2.5,5,10].find(q=>q*p>=t-1e-10*t)*p;
+ const start=Math.floor(a/s+1e-9),end=Math.ceil(b/s-1e-9);
+ if(!Number.isFinite(s)||!Number.isSafeInteger(start)||!Number.isSafeInteger(end)||end-start>30||start>=end)throw Error('数据变化相对过小，请先减去共同偏置再画图。');
+ const arr=Array.from({length:end-start+1},(_,i)=>(start+i)*s);
+ const min=Math.min(a,arr[0])-.34*s,max=Math.max(b,arr[arr.length-1])+.34*s;
+ return {arr,min,max}
+}
+function draw(d,mobile=false){
+ const w=mobile?510:880,h=mobile?423:490,fs=mobile?16:15;
+ const tx=ticks(d.x,mobile?4:7),ty=ticks(d.y,mobile?4:5);
+ const ticktext=(a)=>{for(let n=5;n<=15;n++){let z=a.map(v=>fmt(v,n));if(new Set(z).size===a.length)return z}throw Error('坐标精度不足，请先减去共同偏置。')};
+ const cx=ticktext(tx.arr),cy=ticktext(ty.arr);
+ const l=Math.min(mobile?127:154,46+Math.max(...cy.map(t=>t.length))*fs*.58),top=d.eq?101:76,bottom=h-66,right=w-(mobile?30:44);
+ const X=v=>l+(v-tx.min)/(tx.max-tx.min)*(right-l),Y=v=>bottom-(v-ty.min)/(ty.max-ty.min)*(bottom-top);
+ let svg='<svg xmlns="http://www.w3.org/2000/svg" aria-label="实验散点图" role="img" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" font-family="Arial, Microsoft YaHei, PingFang SC, Noto Sans CJK SC, sans-serif" fill="#172f36"><rect width="100%" height="100%" fill="white"/>';
+ const line=(a,b,c,d,col,width=1)=>svg+='<line x1="'+a+'" y1="'+b+'" x2="'+c+'" y2="'+d+'" stroke="'+col+'" stroke-width="'+width+'"/>';
+ function txt(x,y,label,size,extra='',max=0){
+   let length=Array.from(label).reduce((n,c)=>n+(c.charCodeAt(0)>255?1:.59),0)*size;
+   let squeeze=max&&length>max?' textLength="'+max+'" lengthAdjust="spacingAndGlyphs"':'';
+   svg+='<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+size+'" '+extra+squeeze+'>'+esc(label)+'</text>'
+ }
+ txt(w/2,38,d.title,mobile?21:23,'font-weight="600"',w-48);
+ if(d.eq)txt(w/2,70,d.eq,mobile?16:17,'fill="#43606a" xml:space="preserve"',w-38);
+ tx.arr.forEach((v,i)=>{const x=X(v);line(x,top,x,bottom,'#e1eae8');txt(x,bottom+23,cx[i],fs,'fill="#4a6468"',(right-l)/(tx.arr.length-.32))});
+ ty.arr.forEach((v,i)=>{const y=Y(v);line(l,y,right,y,'#e1eae8');txt((l+34)/2,y+5,cy[i],fs,'fill="#4a6468"',l-43)});
+ line(l,top,l,bottom,'#73888a',1.3);line(l,bottom,right,bottom,'#73888a',1.3);
+ txt((l+right)/2,h-14,d.xl,fs+2,'font-weight="500"',right-l-5);
+ txt(0,0,d.yl,fs+2,'transform="translate(24 '+((top+bottom)/2)+') rotate(-90)" font-weight="500"',bottom-top);
+ svg+='<defs><clipPath id="inside"><rect x="'+l+'" y="'+top+'" width="'+(right-l)+'" height="'+(bottom-top)+'"/></clipPath></defs><g clip-path="url(#inside)">';
+ if(d.k!==null){
+  const a=Math.min(...d.x),b=Math.max(...d.x);
+  line(X(a),Y(d.k*a+d.b),X(b),Y(d.k*b+d.b),'#cf602f',2.5)
+ }
+ d.points.forEach(([a,b])=>{svg+='<circle cx="'+X(a)+'" cy="'+Y(b)+'" r="'+(d.p.length>130?3:5.5)+'" fill="#006e63" stroke="white" stroke-width="1.3"><title>'+esc(fmt(a,8)+', '+fmt(b,8))+'</title></circle>'});
+ svg+='</g>';
+ if(d.demo)txt(w-57,h-13,'模拟数据',13,'fill="#995431"');
+ return svg+'</svg>'
+}
+let mobile=el('plot').clientWidth<565;
+function update(){
+ state=null;el('flash').textContent='';
+ try{
+  let d=analyze(parse());el('plot').innerHTML=draw(d,mobile);state=d;
+  el('hint').textContent=d.msg;el('data').setAttribute('aria-invalid','false');
+ }catch(e){
+  const p=document.createElement('p');p.textContent=e.message;el('plot').replaceChildren(p);
+  el('hint').textContent='检查后会自动重新作图。';el('data').setAttribute('aria-invalid','true');
+ }
+ el('badge').textContent=state?(state.demo?'模拟数据':'自填数据'):'等待数据';el('badge').classList.toggle('user',!!state&&!state.demo);
+ el('n').textContent=state?state.p.length:'—';el('slope').textContent=fmt(state?.k);el('intercept').textContent=fmt(state?.b);
+ el('rsq').textContent=state?.r!=null?state.r.toFixed(5):'—';
+ el('copy').disabled=el('save').disabled=!state;
+}
+function flash(msg){el('flash').textContent=msg;clearTimeout(timer);timer=setTimeout(()=>el('flash').textContent='',4800)}
+el('copy').onclick=async()=>{
+ if(!state)return;
+ const d=state,txt=[d.title+(d.demo?'（模拟数据）':''),'x = '+d.xl+'，y = '+d.yl,'n = '+d.p.length,d.eq||d.msg].join('\n');
+ try{await navigator.clipboard.writeText(txt)}catch{
+  const t=document.createElement('textarea');t.value=txt;t.style.position='fixed';t.style.top='0';document.body.appendChild(t);t.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch{}t.remove();if(!ok){window.prompt('请复制结果',txt);return}
+ }
+ el('copy').textContent='已复制';setTimeout(()=>el('copy').textContent='复制结果',1800)
+};
+el('save').onclick=async()=>{
+ if(!state)return;const d=state;const url=URL.createObjectURL(new Blob([draw(d)],{type:'image/svg+xml;charset=utf-8'}));
+ try{
+  const img=new Image();img.src=url;await img.decode();
+  const c=document.createElement('canvas');c.width=2640;c.height=1470;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+  if(!blob)throw Error();const png=URL.createObjectURL(blob),a=document.createElement('a');a.href=png;a.download=d.title.replace(/[\\/:*?"<>|]/g,'_')+(d.demo?'_模拟数据':'')+'.png';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(png),45000);flash('PNG 已生成 · 2640 × 1470 像素')
+ }catch{flash('导出失败，请用电脑浏览器打开下载后的文件。')}
+ finally{URL.revokeObjectURL(url)}
+};
+for(const id of ['data','lg','fit','xlab','ylab','title'])el(id).addEventListener('input',()=>{dirty=true;update()});
+window.addEventListener('resize',()=>{const small=el('plot').clientWidth<565;if(small!==mobile){mobile=small;update()}});
+load(0);
+</script>
+</body>
+</html>
