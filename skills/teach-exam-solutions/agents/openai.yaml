@@ -1,0 +1,13 @@
+interface:
+  display_name: 逐题精讲与变式自测
+  short_description: 从审题到考场书写，逐步讲透解法并用分层变式检验掌握程度
+  default_prompt: 请用 $teach-exam-solutions 逐题精讲这份试卷，附考场解法和答案分离的变式自测。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
